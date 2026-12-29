@@ -71,12 +71,12 @@ void zapomnij() { if (conn != 0xffff) srv->disconnect(conn); NimBLEDevice::delet
 // ---------- calosc ----------
 void start(bm::App& a) {
   app = &a; constexpr size_t N = 32768; static StaticMessageBuffer_t st; mb = xMessageBufferCreateStatic(N, (uint8_t*)heap_caps_malloc(N + 1, MALLOC_CAP_8BIT | MALLOC_CAP_SPIRAM), &st);
-  NimBLEDevice::init("Licznik"); NimBLEDevice::setMTU(517); NimBLEDevice::setPower(6);
+  NimBLEDevice::init("Wattever"); NimBLEDevice::setMTU(517); NimBLEDevice::setPower(6);
   NimBLEDevice::setSecurityAuth(true, true, true); NimBLEDevice::setSecurityIOCap(BLE_HS_IO_DISPLAY_ONLY);
   srv = NimBLEDevice::createServer(); srv->setCallbacks(&srvCb, false); srv->advertiseOnDisconnect(false); auto s = srv->createService(SVC);
   auto rx = s->createCharacteristic(RX, NIMBLE_PROPERTY::WRITE | NIMBLE_PROPERTY::WRITE_NR | NIMBLE_PROPERTY::WRITE_ENC | NIMBLE_PROPERTY::WRITE_AUTHEN, 512); rx->setCallbacks(&rxCb);
   tx = s->createCharacteristic(TX, NIMBLE_PROPERTY::NOTIFY | NIMBLE_PROPERTY::READ | NIMBLE_PROPERTY::READ_ENC | NIMBLE_PROPERTY::READ_AUTHEN, 512);
-  s->start(); auto ad = NimBLEDevice::getAdvertising(); ad->addServiceUUID(SVC); ad->setName("Licznik"); ad->enableScanResponse(true); ad->setMinInterval(320); ad->setMaxInterval(480); ad->start();
+  s->start(); auto ad = NimBLEDevice::getAdvertising(); ad->addServiceUUID(SVC); ad->setName("Wattever"); ad->enableScanResponse(true); ad->setMinInterval(320); ad->setMaxInterval(480); ad->start();
   slot[0].hr = true; slot[1].hr = false; xTaskCreatePinnedToCore(sensors, "czujniki", 6144, nullptr, 1, nullptr, 0);
 }
 void petla() {

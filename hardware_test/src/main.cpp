@@ -73,7 +73,7 @@ void setup() {
   Serial1.setRxBufferSize(2048);
   Serial1.begin(BAUD[0], SERIAL_8N1, GPS_RX, GPS_TX);
   ekran.init(115200, true, 10, false);
-  ekran.setRotation(1);          // gdyby obraz byl do gory nogami: 3
+  ekran.setRotation(3);          // tasma na dole; gdyby obraz byl do gory nogami: 1
   ekran.setFont(&FreeMonoBold18pt7b);
   ekran.setTextColor(GxEPD_BLACK);
 }

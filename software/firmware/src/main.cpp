@@ -52,7 +52,7 @@ static int bateria() {
 }
 static void spij() {
   ble::stop(); while (!ekran::wolny()) delay(10);
-  app->render(); ekran::pokaz(app->cv.fb.data(), true); ekran::uspij(); gps::uspij(); SD.end(); if (jestBmp) bmp.setSampling(Adafruit_BMP280::MODE_SLEEP);
+  app->render(); while (!ekran::pokaz(app->cv.fb.data(), true, true)) delay(10); ekran::uspij(); gps::uspij(); SD.end(); if (jestBmp) bmp.setSampling(Adafruit_BMP280::MODE_SLEEP);
   uint64_t m = 0; for (int p : BTN) { while (!digitalRead(p)) delay(10); rtc_gpio_pullup_en((gpio_num_t)p); rtc_gpio_pulldown_dis((gpio_num_t)p); m |= 1ULL << p; }
   for (int p : {EPD_RST, EPD_CS, SD_CS}) { digitalWrite(p, HIGH); gpio_hold_en((gpio_num_t)p); } gpio_deep_sleep_hold_en();
   esp_sleep_pd_config(ESP_PD_DOMAIN_RTC_PERIPH, ESP_PD_OPTION_ON); esp_sleep_enable_ext1_wakeup(m, ESP_EXT1_WAKEUP_ANY_LOW); esp_deep_sleep_start();
@@ -78,6 +78,6 @@ void loop() {
   static bool potw = false; if (!potw && t > 20000) { potw = true; esp_ota_mark_app_valid_cancel_rollback(); }
   if (app->sleepNow) { esp_ota_mark_app_valid_cancel_rollback(); spij(); }
   if (app->mode == bm::Mode::UPDATE && !app->dirty && !app->transferring() && ekran::wolny()) { delay(300); app->runUpdate(); }
-  if (app->dirty && ekran::wolny()) { bool f = app->full; app->full = false; app->render(); ekran::pokaz(app->cv.fb.data(), f); }
+  if (app->dirty && ekran::wolny()) { bool f = app->full; app->full = false; app->render(); if (!ekran::pokaz(app->cv.fb.data(), f)) { app->dirty = true; app->full |= f; } }
   delay(app->work() || app->transferring() ? 1 : 5);
 }

@@ -1,7 +1,7 @@
 plugins { id("com.android.application"); kotlin("android"); kotlin("plugin.compose") }
 android {
     namespace = "pl.licznik.app"; compileSdk = 36
-    defaultConfig { applicationId = "pl.licznik.app"; minSdk = 28; targetSdk = 36; versionCode = 25; versionName = "1.12.0" }
+    defaultConfig { applicationId = "pl.licznik.app"; minSdk = 28; targetSdk = 36; versionCode = 26; versionName = "1.12.1" }
     // Wersja do codziennego uzycia. Podpis deweloperski, zeby aktualizowala wczesniejsze instalacje.
     buildTypes { release { isMinifyEnabled = true; isShrinkResources = true; signingConfig = signingConfigs.getByName("debug"); proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro") } }
     buildFeatures { compose = true; buildConfig = true }
