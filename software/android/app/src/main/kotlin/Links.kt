@@ -21,6 +21,7 @@ import pl.licznik.core.tr
 private val SVC = UUID.fromString("8f1d0001-6c1b-4a52-9d6e-52b1c0a7e510")
 private val RX = UUID.fromString("8f1d0002-6c1b-4a52-9d6e-52b1c0a7e510")
 private val TX = UUID.fromString("8f1d0003-6c1b-4a52-9d6e-52b1c0a7e510")
+private val NAZWY = setOf("Wattever", "Licznik")
 private val CCCD = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")
 
 @SuppressLint("MissingPermission")  // uprawnienia sprawdza Silnik przed polaczeniem
@@ -67,7 +68,7 @@ class BleLink private constructor(private val ctx: Context) : BluetoothGattCallb
             val a = ctx.getSystemService(BluetoothManager::class.java)?.adapter?.takeIf { it.isEnabled } ?: throw IOException(tr("Włącz Bluetooth", "Turn on Bluetooth"))
             val d = a.getRemoteDevice(addr); val l = BleLink(ctx); l.gatt = d.connectGatt(ctx, cierpliwie, l, BluetoothDevice.TRANSPORT_LE) ?: throw IOException(tr("Bluetooth nie działa", "Bluetooth is not working"))
             try {
-                if (cierpliwie) l.up.await() else withTimeoutOrNull(15000) { l.up.await() } ?: throw IOException(tr("Nie mogę połączyć się z licznikiem", "Can't connect to the bike computer"))
+                if (cierpliwie) l.up.await() else try { withTimeoutOrNull(15000) { l.up.await() } ?: throw NieWidac() } catch (e: IOException) { throw NieWidac() }
                 l.bond(d); l.run("MTU") { l.gatt.requestMtu(517) }; l.need(tr("usługi", "services")) { l.gatt.discoverServices() }
                 val s = l.gatt.getService(SVC) ?: throw IOException(tr("To nie jest licznik", "This is not the bike computer")); l.rx = s.getCharacteristic(RX); val tx = s.getCharacteristic(TX)
                 l.gatt.setCharacteristicNotification(tx, true); val c = tx.getDescriptor(CCCD); val v = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
@@ -78,12 +79,17 @@ class BleLink private constructor(private val ctx: Context) : BluetoothGattCallb
         fun predkosc(l: Link, szybko: Boolean) { (l as? BleLink)?.gatt?.requestConnectionPriority(if (szybko) BluetoothGatt.CONNECTION_PRIORITY_HIGH else BluetoothGatt.CONNECTION_PRIORITY_LOW_POWER) }
         suspend fun find(ctx: Context): String {
             val s = ctx.getSystemService(BluetoothManager::class.java)?.adapter?.takeIf { it.isEnabled }?.bluetoothLeScanner ?: throw IOException(tr("Włącz Bluetooth", "Turn on Bluetooth"))
+            // Telefon mogl juz sam polaczyc sie z licznikiem po sparowaniu w ustawieniach. Wtedy licznik nie nadaje i skanowanie go nie znajdzie.
+            ctx.getSystemService(BluetoothManager::class.java).getConnectedDevices(BluetoothProfile.GATT).find { it.bondState == BluetoothDevice.BOND_BONDED && it.name in NAZWY }?.let { return it.address }
             val r = CompletableDeferred<String>(); val cb = object : ScanCallback() { override fun onScanResult(t: Int, x: ScanResult) { r.complete(x.device.address) }; override fun onScanFailed(e: Int) { r.completeExceptionally(IOException(tr("Nie udało się wyszukać urządzeń ($e)", "Couldn't search for devices ($e)"))) } }
             s.startScan(listOf(ScanFilter.Builder().setServiceUuid(ParcelUuid(SVC)).build()), ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(), cb)
             try { return withTimeoutOrNull(20000) { r.await() } ?: throw IOException(tr("Nie widzę licznika. Obudź go przyciskiem i podejdź bliżej.", "Can't find the bike computer. Wake it with a button and move closer.")) } finally { s.stopScan(cb) }
         }
     }
 }
+
+/** Licznik nie odpowiedział na próbę połączenia: jest wyłączony, śpi albo jest za daleko. */
+class NieWidac : IOException(tr("Nie mogę połączyć się z licznikiem", "Can't connect to the bike computer"))
 
 /** Tylko wersja testowa: łączy z symulatorem na komputerze. */
 class TcpLink(private val s: Socket, scope: CoroutineScope) : Link {

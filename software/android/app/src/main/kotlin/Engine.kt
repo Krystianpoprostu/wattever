@@ -27,7 +27,7 @@ class Postep(val id: String, val ile: Float, val opis: String)
 class Silnik(private val app: Application) {
     val mag = Magazyn(app); val jezyk = MutableStateFlow(mag.jezyk ?: if (java.util.Locale.getDefault().language == "pl") "pl" else "en").also { Jezyk.en = it.value == "en" }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate); val maps = MapSource(mag.mapy); val podglad = Podglad()
-    val lacze = MutableStateFlow(Lacze.BRAK); val status = MutableStateFlow<Status?>(null); val jazdy = MutableStateFlow(mag.jazdy()); val trasy = MutableStateFlow(mag.trasy()); val naLiczniku = MutableStateFlow<Set<String>>(emptySet())
+    val lacze = MutableStateFlow(Lacze.BRAK); /** Dlaczego ostatnie laczenie sie nie udalo. */ val problem = MutableStateFlow<String?>(null); val status = MutableStateFlow<Status?>(null); val jazdy = MutableStateFlow(mag.jazdy()); val trasy = MutableStateFlow(mag.trasy()); val naLiczniku = MutableStateFlow<Set<String>>(emptySet())
     val cfg = MutableStateFlow<Map<String, String>>(DOMYSLNE + mag.zmiany); val postep = MutableStateFlow<Postep?>(null); val info = MutableStateFlow<String?>(null); val synch = MutableStateFlow(false); val strava = MutableStateFlow(mag.tokeny != null); val auto = MutableStateFlow(mag.auto); val sparowany = MutableStateFlow(mag.adres != null || mag.tcp != null)
     /** Trasa, która pójdzie na licznik przy najbliższym połączeniu. */
     val czeka = MutableStateFlow(mag.czeka); val otworz = MutableStateFlow<String?>(null)
@@ -85,9 +85,9 @@ class Silnik(private val app: Application) {
             while (isActive) {
                 lacze.value = Lacze.SZUKAM; var l: Link? = null
                 try {
-                    l = mag.tcp?.let { TcpLink.connect(it, scope) } ?: BleLink.connect(app, mag.adres ?: break, true)
+                    l = mag.tcp?.let { TcpLink.connect(it, scope) } ?: (mag.adres ?: break).let { a -> try { BleLink.connect(app, a, false) } catch (e: NieWidac) { problem.value = null; BleLink.connect(app, a, true) } }  // najpierw szybko, a gdy licznika nie ma w poblizu, czekaj oszczednie
                     val k = DeviceClient(l, scope); klient = k; lacze0 = l; przerwa = 1000; obsluz(k, l)
-                } catch (e: CancellationException) { throw e } catch (e: Exception) { if (e !is IOException) mow(blad(e)) }
+                } catch (e: CancellationException) { throw e } catch (e: Exception) { problem.value = blad(e); if (e !is IOException) mow(blad(e)) }
                 finally { klient?.close() ?: l?.close(); klient = null; lacze0 = null; wersja.value = null; status.value = null; naLiczniku.value = emptySet(); lacze.value = Lacze.SZUKAM }
                 delay(przerwa); przerwa = minOf(przerwa * 2, 30000)
             }
@@ -98,7 +98,7 @@ class Silnik(private val app: Application) {
     fun sparuj() { if (praca?.isActive == true) return; petla?.cancel(); petla = null; praca = scope.launch { lacze.value = Lacze.SZUKAM; try { val a = BleLink.find(app); BleLink.connect(app, a, false).close(); mag.adres = a; sparowany.value = true; delay(500); start() } catch (e: CancellationException) { throw e } catch (e: Exception) { mow(blad(e)); if (mag.adres != null) start() else lacze.value = Lacze.BRAK } } }
     fun symulator(hp: String) { mag.tcp = hp.ifBlank { null }; sparowany.value = mag.adres != null || mag.tcp != null; stop(); start() }
     private suspend fun obsluz(k: DeviceClient, l: Link) = coroutineScope {
-        val teraz = System.currentTimeMillis(); val karta = k.hello(teraz / 1000, TimeZone.getDefault().getOffset(teraz) / 60000, gdzie()); wersja.value = k.version; lacze.value = Lacze.POLACZONY
+        val teraz = System.currentTimeMillis(); val karta = k.hello(teraz / 1000, TimeZone.getDefault().getOffset(teraz) / 60000, gdzie()); wersja.value = k.version; lacze.value = Lacze.POLACZONY; problem.value = null
         if (!karta) mow(tr("Licznik nie widzi karty SD", "The bike computer can't see its SD card"))
         val pierwszy = launch { if (karta) { ustawienia(k); odswiezTrasy(k); synchronizuj(); czeka.value?.let { id -> odlozTrase(null); trasy.value.find { it.id == id }?.let { wyslijTrase(it) } } }; BleLink.predkosc(l, false) }
         var byl = -1

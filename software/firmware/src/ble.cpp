@@ -6,14 +6,14 @@
 namespace ble {
 static const char *SVC = "8f1d0001-6c1b-4a52-9d6e-52b1c0a7e510", *RX = "8f1d0002-6c1b-4a52-9d6e-52b1c0a7e510", *TX = "8f1d0003-6c1b-4a52-9d6e-52b1c0a7e510";
 static bm::App* app; static NimBLECharacteristic* tx; static NimBLEServer* srv; static MessageBufferHandle_t mb;
-static volatile uint16_t conn = 0xffff; static volatile int mtu = 23; static volatile bool authed = false, scan = false; static volatile uint32_t pass = 0; static volatile bool passEv = false, linkEv = false; static uint32_t advAt = 0;
+static volatile uint16_t conn = 0xffff; static volatile int mtu = 23; static volatile bool authed = false, scan = false; static volatile uint32_t pass = 0; static volatile bool passEv = false, linkEv = false; static uint32_t advAt = 0; static volatile uint32_t parAt = 0;
 // ---------- telefon ----------
 struct SrvCb : NimBLEServerCallbacks {
-  void onConnect(NimBLEServer* s, NimBLEConnInfo& i) override { conn = i.getConnHandle(); mtu = 23; authed = false; s->updateConnParams(conn, 12, 24, 0, 400); s->setDataLen(conn, 251); }
+  void onConnect(NimBLEServer*, NimBLEConnInfo& i) override { conn = i.getConnHandle(); mtu = 23; authed = false; parAt = 0; }
   void onDisconnect(NimBLEServer*, NimBLEConnInfo& i, int) override { if (i.getConnHandle() != conn) return; conn = 0xffff; authed = false; pass = 0; passEv = linkEv = true; }
   void onMTUChange(uint16_t m, NimBLEConnInfo&) override { mtu = m; linkEv = true; }
   uint32_t onPassKeyDisplay() override { uint32_t p = esp_random() % 1000000; pass = p; passEv = true; return p; }
-  void onAuthenticationComplete(NimBLEConnInfo& i) override { pass = 0; passEv = true; if (!i.isEncrypted() || !i.isAuthenticated()) { NimBLEDevice::getServer()->disconnect(i.getConnHandle()); return; } authed = true; linkEv = true; }
+  void onAuthenticationComplete(NimBLEConnInfo& i) override { pass = 0; passEv = true; if (!i.isEncrypted() || !i.isAuthenticated()) { NimBLEDevice::getServer()->disconnect(i.getConnHandle()); return; } authed = true; linkEv = true; parAt = millis() | 1; }
 } srvCb;
 struct RxCb : NimBLECharacteristicCallbacks {
   void onWrite(NimBLECharacteristic* c, NimBLEConnInfo& i) override { if (!i.isAuthenticated()) return; auto v = c->getValue(); if (v.size()) xMessageBufferSend(mb, v.data(), v.size(), 0); }  // pelna kolejka: rdzen poprosi o cofniecie
@@ -82,6 +82,8 @@ void start(bm::App& a) {
 void petla() {
   if (passEv) { passEv = false; app->passkey(pass); }
   if (linkEv) { linkEv = false; bool up = conn != 0xffff && authed; if (!up) xMessageBufferReset(mb); app->phone(up, mtu - 3); }
+  // Parametry lacza dopiero po zaszyfrowaniu. Wyslane od razu po polaczeniu zderzaja sie z szyfrowaniem zapamietanego telefonu: modul Bluetooth przestaje odpowiadac i zrywa polaczenie.
+  if (parAt && conn != 0xffff && authed && millis() - parAt > 1500) { parAt = 0; srv->updateConnParams(conn, 12, 24, 0, 400); srv->setDataLen(conn, 251); }
   static uint8_t b[600]; size_t n; for (int i = 0; i < 40 && (n = xMessageBufferReceive(mb, b, sizeof b, 0)) > 0; i++) app->receive(b, n);
   app->hrOn = slot[0].on; app->cadOn = slot[1].on;
   { std::lock_guard<std::mutex> l(mx); for (auto& s : seen) app->found(s); seen.clear(); }
