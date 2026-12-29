@@ -44,6 +44,7 @@ void App::receive(const uint8_t* d, size_t n) {
   if (!n) return;
   auto path = [&](size_t o) { return n > o ? std::string((const char*)d + o, n - o) : std::string(); };
   auto bad = [&](uint8_t why) { reply({0x8F, d[0], why}); };
+  if (d[0] == 2 && !sd_ && path(1) == "/routes") return reply({0x83, 0, 0, 0, 0});  // bez karty nie ma tras; telefon sprawdza tak lacznosc co kilka sekund
   if (d[0] != 1 && !sd_) return bad(3);
   switch (d[0]) {
     case 1: {  // HELLO: ver, u32 utc, i16 strefa, i32 lat, i32 lon

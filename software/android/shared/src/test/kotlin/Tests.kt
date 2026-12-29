@@ -98,7 +98,7 @@ class Testy {
         fun ctl(q: String) = java.net.URI("http://127.0.0.1:18080/ctl?$q").toURL().openConnection().let { it as java.net.HttpURLConnection; it.requestMethod = "POST"; it.responseCode }
         val sc = CoroutineScope(Dispatchers.Default)
         try {
-            delay(500); val k = DeviceClient(Tcp(Socket("127.0.0.1", 18765), sc), sc); assertTrue(k.hello(System.currentTimeMillis() / 1000, 60, P(50.0, 20.0))); assertEquals("1.5.2", k.version); withTimeout(4000) { while (k.status.value == null) delay(50) }; assertEquals("", k.status.value!!.route)
+            delay(500); val k = DeviceClient(Tcp(Socket("127.0.0.1", 18765), sc), sc); assertTrue(k.hello(System.currentTimeMillis() / 1000, 60, P(50.0, 20.0))); assertEquals("1.5.3", k.version); withTimeout(4000) { while (k.status.value == null) delay(50) }; assertEquals("", k.status.value!!.route)
             val rnd = java.util.Random(1); val duze = ByteArray(900_000).also { rnd.nextBytes(it) }; k.put("/maps/4550/2776.bmt", duze); assertEquals(duze.size.toLong(), k.list("/maps").single().size); assertContentEquals(duze, File(sd, "maps/4550/2776.bmt").readBytes())
             k.put("/routes/t.bmr", File(dane, "route.bmr").readBytes()); k.select("t.bmr"); assertFailsWith<DeviceError> { k.select("nie-ma.bmr") }; k.select("t.bmr"); assertEquals("t.bmr", k.list("/routes").single().name)
             k.put("/config.txt", "kg=91\np0=speed,bzdura,dist\nlap=1\n".toByteArray()); val c = String(k.get("/config.txt")); assertTrue("kg=91" in c)

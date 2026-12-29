@@ -22,6 +22,8 @@ int runTests(App& app, SimHal& hal, Rider& rd, const std::string& root, const st
   { std::string t; readAll(root + "/../route.bmr", t); auto r = put(app, hal, "/routes/krakow.bmr", t); CHECK(!r.empty() && r.back()[0] == 0x89 && r.back()[1] == 0);
     r = put(app, hal, "/routes/zla.bmr", t, 1); CHECK(!r.empty() && r.back()[0] == 0x89 && r.back()[1] == 5); CHECK(!exists(root + "/routes/zla.bmr") && !exists(root + "/routes/zla.bmr.part"));
     for (auto p : {"/../x.fit", "/rides/../config.txt", "/odo.txt", "/active.fit"}) { std::vector<uint8_t> m{3}; le(m, 0); r = ask(app, hal, m, p); CHECK(!r.empty() && r[0][0] == 0x8F, "%s", p); }
+    { SimHal h; h.capture = true; std::unique_ptr<App> q(new App(root + "/brak", h)); h.app = q.get(); q->idleSleep = false; q->begin(false); q->phone(true, 244);  // bez karty: lista tras pusta, reszta odrzucona, polaczenie zostaje
+      r = ask(*q, h, {2}, "/routes"); CHECK(!r.empty() && r.back()[0] == 0x83 && r.back().size() == 5, "bez karty lista tras jest pusta"); r = ask(*q, h, {2}, "/rides"); CHECK(!r.empty() && r.back()[0] == 0x8F && r.back()[2] == 3, "bez karty blad 3"); }
     r = ask(app, hal, {9}, "krakow.bmr"); CHECK(r[0][0] == 0x8B && r[0][1] == 0 && app.route.ok()); }
   CHECK(app.route.climbs.size() == 3, "podjazdow: %d", (int)app.route.climbs.size());
   hal.capture = true; app.phone(false); app.page = 0; app.key(1, false); app.key(0, false); snap("start_powrot"); app.key(1, false); CHECK(app.mode == Mode::RIDE && !app.ride.st.started, "powrot z wyboru trasy"); app.key(1, false); snap("start"); app.key(1, true); CHECK(app.mode == Mode::RIDE && !app.ride.st.started, "dlugie cofa");

@@ -4,7 +4,7 @@
 #include <dirent.h>
 namespace bm {
 // Telefon szuka tego napisu w pliku programu, zeby poznac jego wersje.
-static const char FW_MARK[] = "WATTEVER-FW:1.5.2"; const char* const VERSION = FW_MARK + 12;
+static const char FW_MARK[] = "WATTEVER-FW:1.5.3"; const char* const VERSION = FW_MARK + 12;
 App::App(std::string root, Hal& h) : root_(root), hal_(h), map_(root) {}
 void App::begin(bool sd) {
   sd_ = sd; if (!sd) { say(tr("Brak karty SD", "No SD card"), 1000000); return; }

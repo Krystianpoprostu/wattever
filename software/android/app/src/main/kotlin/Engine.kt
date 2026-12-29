@@ -105,7 +105,7 @@ class Silnik(private val app: Application) {
         k.status.filterNotNull().onEach { s -> status.value = s; if (byl in 1..3 && (s.state == 4 || s.state == 0)) launch { delay(1500); synchronizuj() }; byl = s.state }.launchIn(this)
         while (true) { delay(5000); val s0 = k.status.value; if (pierwszy.isCompleted && praca?.isActive != true && !synch.value) { k.note0(); } ; if (s0 == null && pierwszy.isCompleted) throw IOException(tr("brak danych", "no data")) }
     }
-    private suspend fun DeviceClient.note0() { withTimeoutOrNull(12000) { list("/routes") }?.let { naLiczniku.value = it.map { f -> f.name }.toSet() } ?: throw IOException(tr("Licznik nie odpowiada", "The bike computer is not responding")) }
+    private suspend fun DeviceClient.note0() { withTimeoutOrNull(12000) { try { list("/routes") } catch (e: DeviceError) { emptyList() } }?.let { naLiczniku.value = it.map { f -> f.name }.toSet() } ?: throw IOException(tr("Licznik nie odpowiada", "The bike computer is not responding")) }
     private fun gdzie(): P? = if (ContextCompat.checkSelfPermission(app, Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) null else runCatching { val lm = app.getSystemService(LocationManager::class.java); lm.getProviders(true).mapNotNull { lm.getLastKnownLocation(it) }.maxByOrNull { it.time }?.let { P(it.latitude, it.longitude) } }.getOrNull()
     private suspend fun odswiezTrasy(k: DeviceClient) { naLiczniku.value = k.list("/routes").map { it.name }.toSet() }
 
