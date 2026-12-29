@@ -79,6 +79,7 @@ Enter a distance, pick a surface and tap one button. The loop comes back a diffe
 | Altitude | BMP280 barometer |
 | Storage | microSD card |
 | Battery | Akyga 2200 mAh |
+| Screws | 10 × M3×8 countersunk, the only size used |
 | Case | 61.6 × 122.8 × 17.9 mm, fits Garmin Edge mounts |
 
 1. **Buy the parts** on the [shopping list](docs/Shopping%20list.pdf). It links to Polish shops, but the part names let you search anywhere. Start with the screen, driver board and processor, and test them on your desk.

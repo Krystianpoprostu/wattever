@@ -77,6 +77,7 @@ Podajesz długość, wybierasz nawierzchnię i naciskasz jeden przycisk. Pętla 
 | Wysokość | barometr BMP280 |
 | Pamięć | karta microSD |
 | Bateria | Akyga 2200 mAh |
+| Śruby | 10 × M3×8 stożkowe, tylko ten rozmiar |
 | Obudowa | 61,6 × 122,8 × 17,9 mm, uchwyt zgodny z Garmin Edge |
 
 1. **Kup części** z [listy zakupów](docs/Shopping%20list.pl.pdf). Są tam ceny i polskie sklepy. Zacznij od ekranu, sterownika i procesora, i sprawdź je na stole.
